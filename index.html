@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Tiny Worlds: Collect 5 Coins — a Pac-Man-inspired 2D maze mini-game built with plain HTML5 Canvas and JavaScript." />
+  <meta name="theme-color" content="#0d1321" />
+  <title>Tiny Worlds: Collect 5 Coins</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffe66d' stroke='%230d1321' stroke-width='3'/%3E%3Cpath d='M16 4 C19 1 22 4 19 8' fill='%2306d6a0'/%3E%3Ccircle cx='12' cy='15' r='2' fill='%230d1321'/%3E%3Ccircle cx='20' cy='15' r='2' fill='%230d1321'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <!-- Top HUD (width matches the game board) -->
+    <header id="hudBar" class="hud">
+      <div class="hud-left">
+        <h1 class="title">TINY WORLDS</h1>
+        <span id="levelBadge" class="badge">LVL 1/3</span>
+      </div>
+
+      <div class="hud-center">
+        <div id="coinSlots" class="coin-slots" aria-label="Coin slots"></div>
+        <div id="scoreText" class="score-text">Coins: 0 / 5</div>
+      </div>
+
+      <div class="hud-right">
+        <div id="heartsDisplay" class="hearts" aria-label="Hearts"></div>
+        <div class="timers">
+          <span id="pointsText">PTS: 0</span>
+          <span id="bestScoreText" class="best-time">BEST: 0</span>
+        </div>
+        <div class="timers">
+          <span id="timerText">0.0s</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" title="Mute (M)" aria-label="Toggle Mute">🔊</button>
+      </div>
+    </header>
+
+    <!-- Power-up timer bar -->
+    <div id="powerupBarWrap" class="powerup-bar-wrap hidden">
+      <span id="powerupLabel" class="powerup-label">POWER STAR</span>
+      <div class="powerup-track">
+        <div id="powerupFill" class="powerup-fill"></div>
+      </div>
+    </div>
+
+    <!-- Main Canvas & Overlays -->
+    <div class="stage-wrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- First-time tutorial hint -->
+      <div id="tutorialHint" class="tutorial-hint hidden">
+        Move with Arrow Keys or WASD!
+      </div>
+
+      <!-- Title / Start Screen -->
+      <div id="startOverlay" class="overlay">
+        <h2>TINY WORLDS</h2>
+        <div class="how-to-play">
+          Collect 5 coins • Avoid ghosts • Grab a star to scare them
+        </div>
+        <div class="guide-box">
+          <p><strong>Controls:</strong> Arrows / WASD • P/Esc Pause • R Restart • M Mute</p>
+          <p><span style="color:#ff4d6d">● Red (Chaser):</span> Targets your current tile.</p>
+          <p><span style="color:#ff85a1">● Pink (Ambusher):</span> Targets 4 tiles ahead of you.</p>
+          <p><span style="color:#00e5ff">● Cyan (Flanker):</span> Doubles vector from Red to 2 tiles ahead.</p>
+          <p><span style="color:#ff9f1c">● Orange (Shy):</span> Chases when far, retreats to corner when close.</p>
+        </div>
+        <div class="difficulty-row" role="group" aria-label="Difficulty">
+          <button class="diff-btn" data-diff="easy" type="button">Easy</button>
+          <button class="diff-btn active" data-diff="normal" type="button">Normal</button>
+          <button class="diff-btn" data-diff="hard" type="button">Hard</button>
+        </div>
+        <div class="start-actions">
+          <button id="startBtn" class="primary-btn" type="button">New Game</button>
+          <button id="continueBtn" class="secondary-btn hidden" type="button">Continue</button>
+        </div>
+      </div>
+
+      <!-- Level Intro Card -->
+      <div id="introOverlay" class="overlay hidden">
+        <h2 id="introTitle">Level 1: Grassland</h2>
+        <p id="introSub" class="subtitle">Get ready!</p>
+      </div>
+
+      <!-- Level Complete Summary -->
+      <div id="levelCompleteOverlay" class="overlay hidden">
+        <h2 id="lcTitle">Level Complete!</h2>
+        <div id="lcStats" class="win-stats"></div>
+        <button id="nextLevelBtn" class="primary-btn" type="button">Next Level</button>
+      </div>
+
+      <!-- Pause Screen -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <h2>PAUSED</h2>
+        <p class="subtitle">Take a breather</p>
+        <div class="start-actions">
+          <button id="resumeBtn" class="primary-btn" type="button">Resume</button>
+          <button id="pauseRestartBtn" class="secondary-btn" type="button">Restart</button>
+          <button id="pauseMuteBtn" class="secondary-btn" type="button">Mute</button>
+        </div>
+      </div>
+
+      <!-- Game Over Screen -->
+      <div id="gameOverOverlay" class="overlay hidden">
+        <h2>Game Over, try again</h2>
+        <p class="subtitle">You ran out of hearts!</p>
+        <button id="retryBtn" class="primary-btn" type="button">Try Again</button>
+      </div>
+
+      <!-- Final Win Screen -->
+      <div id="winOverlay" class="overlay hidden">
+        <h2>You win! You built a tiny world!</h2>
+        <div id="newBestBanner" class="new-best hidden">NEW BEST SCORE!</div>
+        <div id="winStats" class="win-stats"></div>
+        <button id="restartBtn" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls (shown only on touch devices) -->
+    <div id="touchControls" class="touch-controls" aria-label="Touch controls">
+      <button class="dpad-btn up" data-key="ArrowUp" aria-label="Move Up">▲</button>
+      <div class="dpad-row">
+        <button class="dpad-btn left" data-key="ArrowLeft" aria-label="Move Left">◀</button>
+        <button class="dpad-btn down" data-key="ArrowDown" aria-label="Move Down">▼</button>
+        <button class="dpad-btn right" data-key="ArrowRight" aria-label="Move Right">▶</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
